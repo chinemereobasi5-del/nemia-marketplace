@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEMIA — Nigerian Multi-Vendor Marketplace</title>
+</head>
+<body>
+  <header>
+    <h1>NEMIA</h1>
+    <p>Nigerian multi-vendor online marketplace</p>
+  </header>
+
+  <main>
+    <section aria-label="Search products">
+      <label for="search-input">Search products</label>
+      <input id="search-input" type="search" placeholder="Search items on NEMIA..." />
+    </section>
+
+    <section aria-label="Product catalog">
+      <h2>Products</h2>
+      <div id="product-list"></div>
+    </section>
+  </main>
+
+  <script>
+    // Real marketplace data and features will be connected in upcoming steps.
+    const products = [];
+    const listEl = document.getElementById("product-list");
+    if (products.length === 0) {
+      listEl.textContent = "No products listed yet.";
+    }
+  </script>
+</body>
+</html>
