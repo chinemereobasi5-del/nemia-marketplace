@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEMIA – Nigerian Multi-Vendor Marketplace</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #f5f7fa; color: #1a1f36; padding-bottom: 40px; }
+    header { background: #0f172a; color: #fff; padding: 18px 16px; position: sticky; top: 0; z-index: 10; }
+    header h1 { font-size: 1.35rem; letter-spacing: 0.5px; }
+    header p { font-size: 0.82rem; color: #94a3b8; margin-top: 2px; }
+    .container { max-width: 600px; margin: 0 auto; padding: 16px; }
+    .search-box { margin-bottom: 14px; }
+    .search-box label { display: block; font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 6px; }
+    .search-box input { width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; font-size: 0.95rem; }
+    .status { font-size: 0.85rem; color: #059669; background: #ecfdf5; padding: 10px 12px; border-radius: 8px; margin-bottom: 16px; border: 1px solid #a7f3d0; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .card { background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); display: flex; flex-direction: column; justify-content: space-between; }
+    .badge { display: inline-block; font-size: 0.7rem; background: #eef2ff; color: #4f46e5; padding: 3px 8px; border-radius: 99px; margin-bottom: 8px; width: fit-content; }
+    .title { font-size: 0.95rem; font-weight: 600; margin-bottom: 4px; }
+    .vendor { font-size: 0.78rem; color: #64748b; margin-bottom: 10px; }
+    .price { font-size: 1.05rem; font-weight: 700; color: #0f172a; }
+    .empty { grid-column: 1 / -1; text-align: center; padding: 28px 16px; background: #fff; border-radius: 12px; color: #475569; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>NEMIA</h1>
+    <p>Nigerian Multi-Vendor Marketplace</p>
+  </header>
+
+  <main class="container">
+    <div class="search-box">
+      <label for="searchInput">Search products or vendors</label>
+      <input id="searchInput" type="search" placeholder="Search items, vendors, categories..." />
+    </div>
+
+    <div id="status" class="status">Loading marketplace...</div>
+    <div id="grid" class="grid"></div>
+  </main>
+
+  <script>
+    const SUPABASE_URL = "https://utqyalbdwckmzimirfqr.supabase.co";
+    // Replace YOUR_SUPABASE_ANON_KEY below with your project's public anon key from Supabase
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+    const statusEl = document.getElementById("status");
+    const gridEl = document.getElementById("grid");
+    const searchInput = document.getElementById("searchInput");
+
+    const SAMPLE_PRODUCTS = [
+      { title: "Ankara Tote Bag", vendor: "Lagos Craft Hub", category: "Fashion", price: 12500 },
+      { title: "Raw Shea Butter (500g)", vendor: "Abuja Organics", category: "Beauty", price: 8500 },
+      { title: "Solar Desk Lamp", vendor: "Naija Watt", category: "Home", price: 18000 },
+      { title: "Ofada Rice (5kg)", vendor: "Abeokuta Harvest", category: "Groceries", price: 14000 }
+    ];
+
+    let allProducts = [];
+
+    function formatNaira(amount) {
+      const num = Number(amount) || 0;
+      return "₦" + num.toLocaleString("en-NG");
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderProducts(items) {
+      if (!items.length) {
+        gridEl.innerHTML = `<div class="empty">No matching products found.</div>`;
+        return;
+      }
+
+      gridEl.innerHTML = items.map((item) => `
+        <article class="card">
+          <div>
+            <span class="badge">${escapeHtml(item.category || "Marketplace")}</span>
+            <h2 class="title">${escapeHtml(item.title || item.name || "Untitled Item")}</h2>
+            <p class="vendor">${escapeHtml(item.vendor || item.vendor_name || "Verified Vendor")}</p>
+          </div>
+          <div class="price">${formatNaira(item.price)}</div>
+        </article>
+      `).join("");
+    }
+
+    async function loadProducts() {
+      if (!window.supabase || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY === "YOUR_SUPABASE_ANON_KEY") {
+        allProducts = SAMPLE_PRODUCTS;
+        statusEl.textContent = "Showing preview listings (add your Supabase anon key to load live database rows).";
+        renderProducts(allProducts);
+        return;
+      }
+
+      try {
+        const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const { data, error } = await client.from("products").select("*");
+
+        if (error) {
+          throw error;
+        }
+
+        allProducts = Array.isArray(data) && data.length ? data : SAMPLE_PRODUCTS;
+        statusEl.textContent = data && data.length
+          ? `Connected to NEMIA • ${data.length} live product(s)`
+          : "Connected to NEMIA • Showing starter listings";
+        renderProducts(allProducts);
+      } catch (err) {
+        allProducts = SAMPLE_PRODUCTS;
+        statusEl.textContent = `Showing starter listings (${err.message || "check Supabase table/key"})`;
+        renderProducts(allProducts);
+      }
+    }
+
+    searchInput.addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      if (!q) {
+        renderProducts(allProducts);
+        return;
+      }
+      const filtered = allProducts.filter((p) =>
+        String(p.title || p.name || "").toLowerCase().includes(q) ||
+        String(p.vendor || p.vendor_name || "").toLowerCase().includes(q) ||
+        String(p.category || "").toLowerCase().includes(q)
+      );
+      renderProducts(filtered);
+    });
+
+    loadProducts();
+  </script>
+</body>
+</html>
