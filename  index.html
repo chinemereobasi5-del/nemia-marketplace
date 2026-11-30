@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b172a">
+  <meta name="description" content="NEMIA Marketplace — a private marketplace project for buyers and sellers in Nigeria and internationally.">
+  <title>NEMIA — Global & Nigerian Marketplace</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{
+      --navy:#0b172a;--navy2:#152642;--brand:#0d9488;--brand-dark:#0f766e;
+      --accent:#f59e0b;--bg:#f8fafc;--surface:#fff;--text:#0f172a;--muted:#64748b;
+      --border:#e2e8f0;--danger:#b91c1c;--ok:#047857;--radius:14px;
+      --shadow:0 8px 28px rgba(11,23,42,.07)
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer}
+    a{color:inherit;text-decoration:none}
+    img{max-width:100%;display:block}
+    .hidden{display:none!important}
+    .wrap{max-width:1200px;margin:auto;padding:0 16px}
+    header{position:sticky;top:0;z-index:30;background:var(--navy);color:#fff;box-shadow:0 3px 15px #0002}
+    .topbar{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:10px;padding-bottom:10px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:1.28rem;letter-spacing:.5px}
+    .brandmark{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#0d9488,#5eead4);display:grid;place-items:center;color:#062b2a;font-weight:1000}
+    .nav-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .btn{border:1px solid transparent;border-radius:10px;padding:10px 15px;min-height:42px;font-weight:700;font-size:.9rem;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+    .primary{background:var(--brand);color:#fff}.primary:hover{background:var(--brand-dark)}
+    .outline{border-color:#ffffff55;color:#fff;background:transparent}.light{background:#fff;color:var(--navy);border-color:var(--border)}
+    .dark{background:var(--navy);color:#fff}.danger{background:#fff1f2;color:var(--danger);border-color:#fecdd3}
+    .small{min-height:34px;padding:7px 10px;font-size:.82rem}
+    .subnav{background:var(--navy2);overflow:auto}
+    .subnav .wrap{display:flex;gap:5px;white-space:nowrap}
+    .tab{border:0;background:transparent;color:#cbd5e1;padding:11px 13px;font-weight:700;border-radius:8px 8px 0 0}
+    .tab.active{background:var(--brand);color:white}
+    main{padding:22px 0 60px}
+    .notice{padding:12px 14px;border-radius:10px;margin-bottom:16px;font-size:.9rem;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+    .notice.warn{background:#fffbeb;color:#92400e;border-color:#fde68a}
+    .notice.error{background:#fef2f2;color:#991b1b;border-color:#fecaca}
+    .hero{background:linear-gradient(125deg,#0b172a,#183b5e 72%,#0d9488);border-radius:20px;padding:clamp(24px,5vw,52px);color:#fff;margin-bottom:22px;display:grid;grid-template-columns:1.5fr .8fr;align-items:center;gap:25px;overflow:hidden}
+    .eyebrow{color:#99f6e4;font-size:.78rem;font-weight:900;letter-spacing:1.6px;text-transform:uppercase}
+    h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.08;margin:10px 0 14px}
+    .hero p{color:#dbeafe;max-width:650px;margin-bottom:20px}
+    .hero-actions{display:flex;gap:10px;flex-wrap:wrap}
+    .hero-art{min-height:190px;display:grid;place-items:center;font-size:clamp(5rem,13vw,9rem);filter:drop-shadow(0 14px 16px #0005)}
+    .section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:24px 0 13px}
+    .section-head h2{font-size:1.35rem}.muted{color:var(--muted)}.tiny{font-size:.8rem;color:var(--muted)}
+    .searchbox{display:flex;gap:8px;background:#fff;border:1px solid var(--border);padding:9px;border-radius:14px;box-shadow:var(--shadow);margin-bottom:14px}
+    .searchbox input{border:0;outline:0;min-width:0;flex:1;padding:5px 7px}
+    .filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:9px;background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px;margin-bottom:16px}
+    .field label{display:block;font-size:.77rem;color:var(--muted);font-weight:800;margin:0 0 5px}
+    .field input,.field select,.field textarea,.form-control{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:10px 11px;background:#fff;color:var(--text);min-height:42px}
+    .field textarea{min-height:90px;resize:vertical}
+    .categories{display:flex;gap:8px;overflow:auto;padding:2px 0 10px;margin-bottom:10px}
+    .chip{flex:0 0 auto;border:1px solid var(--border);background:#fff;border-radius:99px;padding:8px 14px;font-size:.85rem;font-weight:700}
+    .chip.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+    .product{background:#fff;border:1px solid var(--border);border-radius:15px;overflow:hidden;box-shadow:0 3px 12px #0b172a08;display:flex;flex-direction:column;min-width:0}
+    .product-image{height:185px;background:#e2e8f0;display:grid;place-items:center;overflow:hidden;position:relative}
+    .product-image img{width:100%;height:100%;object-fit:cover}
+    .placeholder{font-size:3.4rem}
+    .tag{position:absolute;top:10px;left:10px;background:#fff;color:var(--navy);padding:4px 8px;border-radius:7px;font-size:.7rem;font-weight:900}
+    .product-info{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
+    .product-info h3{font-size:.98rem;line-height:1.3}
+    .price{font-weight:900;color:var(--navy);font-size:1.05rem}
+    .product-meta{font-size:.78rem;color:var(--muted)}
+    .product-actions{display:flex;gap:7px;margin-top:auto;padding-top:8px}
+    .product-actions .btn{flex:1}
+    .empty{background:#fff;border:1px dashed #cbd5e1;border-radius:14px;text-align:center;padding:35px 15px;color:var(--muted);grid-column:1/-1}
+    .panel{background:#fff;border:1px solid var(--border);border-radius:15px;padding:18px;box-shadow:var(--shadow);margin-bottom:16px}
+    .panel h2,.panel h3{margin-bottom:12px}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .full{grid-column:1/-1}
+    .stack{display:grid;gap:11px}
+    .row-between{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:15px}
+    .stat{background:#f8fafc;border:1px solid var(--border);padding:14px;border-radius:12px}
+    .stat strong{display:block;font-size:1.3rem}
+    .list-item{padding:12px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:12px;align-items:center}
+    .list-item:last-child{border-bottom:0}
+    .modal{position:fixed;inset:0;background:#020617a8;z-index:60;display:none;align-items:center;justify-content:center;padding:16px}
+    .modal.open{display:flex}
+    .modal-card{background:#fff;border-radius:17px;padding:22px;width:min(100%,480px);max-height:90vh;overflow:auto;box-shadow:0 20px 70px #0005}
+    .modal-card h2{margin-bottom:5px}.modal-close{float:right;border:0;background:#f1f5f9;border-radius:50%;width:34px;height:34px;font-size:1.2rem}
+    .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 17px;border-radius:10px;z-index:90;box-shadow:var(--shadow);max-width:90%;text-align:center}
+    .cart-line{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}
+    footer{background:var(--navy);color:#cbd5e1;padding:30px 0}
+    footer .foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+    .footer-brand{color:#fff;font-weight:900;font-size:1.1rem}
+    .status{font-size:.75rem;font-weight:800;border-radius:99px;padding:4px 8px;background:#f1f5f9;color:#334155}
+    .status.pending{background:#fffbeb;color:#92400e}
+    .setup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .setup-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px}
+    .setup-card h3{margin-bottom:7px}.setup-card p{color:var(--muted);font-size:.88rem;margin-bottom:10px}
+    .checklist{padding-left:20px;color:var(--muted);font-size:.88rem}.checklist li{margin:6px 0}
+    .setup-input{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:10px;margin:5px 0 10px}
+    @media(max-width:620px){.setup-grid{grid-template-columns:1fr}}
+    @media(max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{grid-template-columns:1fr .5fr}.filters{grid-template-columns:1fr 1fr}}
+    @media(max-width:620px){
+      .topbar{align-items:flex-start}.brand{font-size:1.08rem}.nav-actions{justify-content:flex-end}.nav-actions .btn{padding:8px 10px;font-size:.8rem;min-height:36px}
+      .hero{grid-template-columns:1fr;padding:25px 20px}.hero-art{display:none}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .product-image{height:145px}.product-info{padding:10px}.product-info h3{font-size:.88rem}.product-actions{flex-direction:column}.filters{grid-template-columns:1fr 1fr}.filters .field:first-child{grid-column:1/-1}
+      .two-col,.form-grid{grid-template-columns:1fr}.full{grid-column:auto}.stat-grid{grid-template-columns:1fr 1fr}.cart-line{grid-template-columns:1fr auto}
+      .cart-line .remove{grid-column:2}.section-head{align-items:center}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <a class="brand" href="#" onclick="showView('home');return false"><span class="brandmark">N</span><span>NEMIA</span></a>
+    <div class="nav-actions">
+      <button class="btn outline small" onclick="showView('cart')">🛒 Cart <span id="cartCount">0</span></button>
+      <button class="btn outline small" id="authButton" onclick="openAuth()">Sign in</button>
+      <button class="btn primary small" onclick="showView('sell')">Start selling</button>
+    </div>
+  </div>
+  <nav class="subnav"><div class="wrap">
+    <button class="tab active" data-view="home" onclick="showView('home')">Marketplace</button>
+    <button class="tab" data-view="orders" onclick="showView('orders')">My orders</button>
+    <button class="tab" data-view="sell" onclick="showView('sell')">Sell on NEMIA</button>
+    <button class="tab" data-view="dashboard" onclick="showView('dashboard')">Seller dashboard</button>
+    <button class="tab" data-view="account" onclick="showView('account')">My account</button>
+    <button class="tab" data-view="setup" onclick="showView('setup')">Platform setup</button>
+  </div></nav>
+</header>
+
+<main class="wrap">
+  <div id="connectionNotice" class="notice warn">Preview mode: connect your Supabase project in the configuration section at the bottom of this file to enable accounts and saved marketplace data.</div>
+
+  <section id="view-home">
+    <div class="hero">
+      <div>
+        <div class="eyebrow">Your world. One marketplace.</div>
+        <h1>Discover more.<br>Buy and sell without borders.</h1>
+        <p>Explore products from Nigerian businesses and sellers around the world. Find what you need, or open your shop and reach new customers.</p>
+        <div class="hero-actions">
+          <button class="btn primary" onclick="document.getElementById('productSearch').focus()">Explore products</button>
+          <button class="btn outline" onclick="showView('sell')">Open a seller account</button>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">🛍️</div>
+    </div>
+
+    <div class="section-head"><div><h2>Find your next favourite</h2><p class="tiny">Search products across the marketplace</p></div><span class="tiny" id="resultCount"></span></div>
+    <div class="searchbox"><span>🔎</span><input id="productSearch" type="search" placeholder="Search shoes, phones, fashion, home items..." oninput="renderProducts()"><button class="btn primary small" onclick="renderProducts()">Search</button></div>
+    <div class="filters">
+      <div class="field"><label>Category</label><select id="categoryFilter" onchange="renderProducts()"><option value="">All categories</option><option>Fashion</option><option>Phones & Electronics</option><option>Beauty & Personal Care</option><option>Home & Kitchen</option><option>Baby & Kids</option><option>Shoes & Bags</option><option>Food & Groceries</option><option>Other</option></select></div>
+      <div class="field"><label>Country</label><select id="countryFilter" onchange="renderProducts()"><option value="">All countries</option><option>Nigeria</option><option>Ghana</option><option>United Kingdom</option><option>United States</option><option>Other</option></select></div>
+      <div class="field"><label>Sort by</label><select id="sortFilter" onchange="renderProducts()"><option value="new">Newest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></div>
+      <div class="field"><label>Currency display</label><select id="currencyDisplay" onchange="renderProducts()"><option value="native">Seller's currency</option><option value="NGN">NGN (indicative)</option><option value="USD">USD (indicative)</option><option value="GBP">GBP (indicative)</option></select></div>
+    </div>
+    <div class="categories">
+      <button class="chip active" onclick="quickCategory('',this)">All</button>
+      <button class="chip" onclick="quickCategory('Fashion',this)">Fashion</button>
+      <button class="chip" onclick="quickCategory('Phones & Electronics',this)">Electronics</button>
+      <button class="chip" onclick="quickCategory('Beauty & Personal Care',this)">Beauty</button>
+      <button class="chip" onclick="quickCategory('Home & Kitchen',this)">Home</button>
+      <button class="chip" onclick="quickCategory('Baby & Kids',this)">Baby & Kids</button>
+      <button class="chip" onclick="quickCategory('Shoes & Bags',this)">Shoes & Bags</button>
+    </div>
+    <div id="productGrid" class="grid"></div>
+  </section>
+
+  <section id="view-sell" class="hidden">
+    <div class="section-head"><div><h2>Start selling on NEMIA</h2><p class="muted">Create a listing and introduce your products to new customers.</p></div></div>
+    <div class="panel">
+      <div id="sellSignInHint" class="notice warn">You can preview a listing in this browser. Sign in and connect Supabase to save products to your seller account.</div>
+      <form id="productForm" class="form-grid">
+        <div class="field"><label>Product name *</label><input name="name" required maxlength="100" placeholder="e.g. Classic leather handbag"></div>
+        <div class="field"><label>Category *</label><select name="category" required><option value="">Choose category</option><option>Fashion</option><option>Phones & Electronics</option><option>Beauty & Personal Care</option><option>Home & Kitchen</option><option>Baby & Kids</option><option>Shoes & Bags</option><option>Food & Groceries</option><option>Other</option></select></div>
+        <div class="field"><label>Price *</label><input name="price" type="number" min="0.01" step="0.01" required placeholder="Enter price"></div>
+        <div class="field"><label>Currency *</label><select name="currency"><option>NGN</option><option>USD</option><option>GBP</option><option>EUR</option><option>GHS</option></select></div>
+        <div class="field"><label>Country *</label><select name="country"><option>Nigeria</option><option>Ghana</option><option>United Kingdom</option><option>United States</option><option>Other</option></select></div>
+        <div class="field"><label>Stock quantity *</label><input name="stock" type="number" min="1" step="1" value="1" required></div>
+        <div class="field full"><label>Product image URL</label><input name="image_url" type="url" placeholder="https://... (image upload storage can be connected later)"></div>
+        <div class="field full"><label>Description *</label><textarea name="description" required maxlength="1500" placeholder="Describe the product, size, colour, condition and delivery details..."></textarea></div>
+        <div class="full"><button class="btn primary" type="submit">Publish product</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section id="view-dashboard" class="hidden">
+    <div class="section-head"><div><h2>Seller dashboard</h2><p class="muted">Manage your listings and review incoming orders.</p></div><button class="btn primary small" onclick="showView('sell')">+ Add product</button></div>
+    <div class="notice warn" id="dashboardHint">Sign in with a seller account and connect the database to manage listings across devices.</div>
+    <div class="stat-grid">
+      <div class="stat"><span class="tiny">Your products</span><strong id="statProducts">0</strong></div>
+      <div class="stat"><span class="tiny">Orders received</span><strong id="statOrders">0</strong></div>
+      <div class="stat"><span class="tiny">Account type</span><strong id="statRole">Visitor</strong></div>
+    </div>
+    <div class="panel"><h3>Your product listings</h3><div id="sellerProducts" class="stack"><p class="muted">Sign in to see your listings.</p></div></div>
+  </section>
+
+  <section id="view-cart" class="hidden">
+    <div class="section-head"><div><h2>Your shopping cart</h2><p class="muted">Review items before continuing.</p></div></div>
+    <div class="two-col">
+      <div class="panel"><div id="cartLines"></div></div>
+      <div class="panel"><h3>Order summary</h3><div class="row-between"><span>Subtotal</span><strong id="cartSubtotal">₦0</strong></div><p class="tiny" style="margin:8px 0 15px">Delivery fees, duties and taxes are not included. The seller will confirm delivery arrangements.</p><button class="btn primary" style="width:100%" onclick="checkout()">Continue to checkout</button><button class="btn light" style="width:100%;margin-top:8px" onclick="showView('home')">Continue shopping</button></div>
+    </div>
+  </section>
+
+  <section id="view-orders" class="hidden">
+    <div class="section-head"><div><h2>My orders</h2><p class="muted">Track orders placed using your account.</p></div></div>
+    <div class="panel" id="ordersPanel"><p class="muted">Sign in to view orders. Orders are not submitted in preview mode.</p></div>
+  </section>
+
+  <section id="view-account" class="hidden">
+    <div class="section-head"><div><h2>My account</h2><p class="muted">Your NEMIA profile and account settings.</p></div></div>
+    <div class="panel" id="accountPanel"><p class="muted">You are browsing as a guest.</p><button class="btn primary" onclick="openAuth()">Sign in or create account</button></div>
+  </section>
+
+  <section id="view-setup" class="hidden">
+    <div class="section-head"><div><h2>NEMIA platform setup centre</h2><p class="muted">Private project workspace for planning payments, dispatch, seller payouts, administration, storage, security and optional future registration.</p></div><span class="status pending">Setup required</span></div>
+    <div class="notice warn"><strong>Important:</strong> These are setup placeholders and planning forms, not live payment, dispatch, payout or admin systems. Do not enter passwords, API keys, bank secrets, webhook signing secrets or private credentials here. Those belong in Supabase Edge Function secrets.</div>
+    <div class="setup-grid">
+      <div class="setup-card"><h3>1. Payment gateway</h3><p>Choose and document the payment provider. Payments must be initiated and verified on the server before an order is marked paid.</p>
+        <label class="tiny">Provider name (planning only)</label><input class="setup-input" id="payProvider" placeholder="e.g. Paystack / Flutterwave / Stripe">
+        <label class="tiny">Supported countries / markets</label><input class="setup-input" id="payMarkets" placeholder="List countries you plan to support">
+        <label class="tiny">Settlement currency</label><input class="setup-input" id="payCurrencies" placeholder="NGN, GHS, USD, GBP...">
+        <ul class="checklist"><li>Provider business verification completed</li><li>Checkout and webhook endpoint configured</li><li>Webhook signature verified server-side</li><li>Successful, failed and refunded payments tested</li></ul>
+      </div>
+      <div class="setup-card"><h3>2. Dispatch and delivery</h3><p>Record your delivery partners and service coverage. Dispatch fees and tracking must be calculated and stored against each order.</p>
+        <label class="tiny">Dispatch partner(s)</label><input class="setup-input" id="dispatchPartners" placeholder="Enter dispatch company names">
+        <label class="tiny">Coverage areas</label><input class="setup-input" id="dispatchAreas" placeholder="Cities, states and countries">
+        <label class="tiny">Delivery fee approach</label><input class="setup-input" id="dispatchFees" placeholder="Flat fee / distance / partner quote">
+        <ul class="checklist"><li>Pickup and delivery workflow agreed</li><li>Delivery price and estimated time rules defined</li><li>Tracking reference and status updates supported</li><li>Failed delivery, return and proof-of-delivery process agreed</li></ul>
+      </div>
+      <div class="setup-card"><h3>3. Seller commissions and payouts</h3><p>Define platform commission and seller settlement rules. Never collect bank details or payout credentials in this public setup page.</p>
+        <label class="tiny">Commission model</label><input class="setup-input" id="commissionModel" placeholder="Percentage / fixed fee / category-based">
+        <label class="tiny">Payout schedule</label><input class="setup-input" id="payoutSchedule" placeholder="e.g. after delivery + dispute window">
+        <label class="tiny">Minimum payout threshold</label><input class="setup-input" id="payoutMinimum" placeholder="Enter amount and currency">
+        <ul class="checklist"><li>Seller identity and payout-account verification defined</li><li>Refund, chargeback and dispute reserves defined</li><li>Ledger and payout reconciliation designed</li><li>Finance approval and audit trail required</li></ul>
+      </div>
+      <div class="setup-card"><h3>4. Admin and support operations</h3><p>Admin access must be granted by trusted server-side roles, never by a browser-only switch or a user-editable profile field.</p>
+        <label class="tiny">Initial platform administrator email (planning only)</label><input class="setup-input" id="adminContact" type="email" placeholder="Your designated admin email">
+        <label class="tiny">Support contact</label><input class="setup-input" id="supportContact" placeholder="Support email or business contact">
+        <ul class="checklist"><li>Role-based admin access and MFA enabled</li><li>User, seller, listing and order moderation available</li><li>Disputes, refunds and reports audited</li><li>Support escalation and incident process documented</li></ul>
+      </div>
+      <div class="setup-card"><h3>5. Product images and file storage</h3><p>Use private or appropriately restricted storage buckets, file-size limits and image validation. Product image URLs must not grant access to private files.</p>
+        <label class="tiny">Storage bucket name (planned)</label><input class="setup-input" id="storageBucket" placeholder="e.g. product-images">
+        <label class="tiny">Maximum image size</label><input class="setup-input" id="storageLimit" placeholder="e.g. 5 MB">
+        <ul class="checklist"><li>Upload policies restrict sellers to their own files</li><li>Allowed image formats and size limits enforced</li><li>Image moderation and deletion process defined</li><li>Public/private access reviewed</li></ul>
+      </div>
+      <div class="setup-card">
+        <h3>6. Business registration (optional)</h3>
+        <p>NEMIA is currently presented as a private marketplace project. These fields are optional and remain inactive until you complete the relevant registration. Do not display registration claims before they are true.</p>
+        <label class="tiny" for="registrationStatus">Current status</label>
+        <select class="setup-input" id="registrationStatus" onchange="toggleRegistrationFields()">
+          <option value="private">Private project — not registered (default)</option>
+          <option value="business_name">Registered business name</option>
+          <option value="limited_company">Registered limited company</option>
+          <option value="other">Other registered entity</option>
+        </select>
+        <div id="registrationFields" class="hidden">
+          <label class="tiny" for="registeredName">Registered legal name</label><input class="setup-input" id="registeredName" placeholder="Enter the exact name on the certificate">
+          <label class="tiny" for="registrationNumber">CAC / registration number</label><input class="setup-input" id="registrationNumber" placeholder="Enter only after registration">
+          <label class="tiny" for="registrationDate">Registration date</label><input class="setup-input" id="registrationDate" type="date">
+          <label class="tiny" for="registeredAddress">Registered address</label><input class="setup-input" id="registeredAddress" placeholder="Registered business address">
+          <label class="tiny" for="registeredEmail">Official contact email</label><input class="setup-input" id="registeredEmail" type="email" placeholder="Official business email (optional)">
+          <label class="tiny" for="registrationDocumentNote">Certificate document note</label><input class="setup-input" id="registrationDocumentNote" placeholder="Where the certificate will be stored securely">
+        </div>
+        <p class="tiny">These planning details are saved only in this browser. They do not verify registration or change public website wording automatically.</p>
+      </div>
+      <div class="setup-card"><h3>8. Security and launch checks</h3><p>Complete these before accepting real customers or money.</p>
+        <ul class="checklist"><li>Review database schema and row-level security policies</li><li>Keep service-role and payment secrets server-side only</li><li>Rate-limit login, checkout and AI requests</li><li>Validate prices, stock, shipping and totals on the server</li><li>Test backups, account recovery and incident response</li><li>Publish privacy, terms, refund and delivery policies</li></ul>
+        <a class="btn light small" href="nemia-launch-setup-guide.md" download>Download setup guide</a>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px"><div class="row-between"><div><h3>Save planning details on this device</h3><p class="tiny">Only the non-secret notes above are saved in this browser. They are not sent to Supabase and do not activate any integration.</p></div><button class="btn primary" onclick="saveSetupNotes()">Save notes</button></div><p class="tiny" id="setupSaveStatus" aria-live="polite">No planning notes saved yet.</p></div>
+  </section>
+
+</main>
+
+<footer><div class="wrap foot"><div><div class="footer-brand">NEMIA</div><p class="tiny" style="color:#cbd5e1;margin-top:5px">An independent marketplace project connecting buyers and sellers.</p></div><div class="tiny">Shop smart. Sell globally. &copy; <span id="year"></span> NEMIA</div></div></footer>
+
+<div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="modal-card">
+    <button class="modal-close" onclick="closeModal('authModal')" aria-label="Close">×</button>
+    <h2 id="authTitle">Welcome to NEMIA</h2><p class="tiny" style="margin-bottom:16px">Sign in or create your buyer/seller account.</p>
+    <div class="stack">
+      <div class="field"><label>Email address</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+      <div class="field"><label>Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters"></div>
+      <div class="field"><label>Account type (for new accounts)</label><select id="authRole"><option value="buyer">Buyer</option><option value="seller">Seller</option></select></div>
+      <button class="btn primary" onclick="signIn()">Sign in</button>
+      <button class="btn light" onclick="signUp()">Create account</button>
+      <p class="tiny">If email confirmation is enabled in Supabase, check your inbox after registration.</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+  <div class="modal-card">
+    <button class="modal-close" onclick="closeModal('checkoutModal')" aria-label="Close">×</button>
+    <h2 id="checkoutTitle">Delivery details</h2><p class="tiny" style="margin-bottom:14px">This creates an order record only. Online payment processing must be connected and verified securely before accepting payments.</p>
+    <div class="stack">
+      <div class="field"><label>Recipient name</label><input id="shipName" autocomplete="name"></div>
+      <div class="field"><label>Phone number</label><input id="shipPhone" type="tel" autocomplete="tel"></div>
+      <div class="field"><label>Delivery address</label><textarea id="shipAddress" autocomplete="street-address"></textarea></div>
+      <div class="field"><label>Country</label><input id="shipCountry" value="Nigeria"></div>
+      <button class="btn primary" onclick="placeOrder()">Submit order request</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="aiModal" role="dialog" aria-modal="true" aria-labelledby="aiTitle">
+  <div class="modal-card">
+    <button class="modal-close" onclick="closeModal('aiModal')" aria-label="Close">×</button>
+    <h2 id="aiTitle">✨ NEMIA AI Assistant</h2>
+    <p class="tiny" style="margin-bottom:12px">Ask for shopping help, product ideas, listing descriptions or marketplace guidance.</p>
+    <div id="aiMessages" class="panel" style="height:260px;overflow:auto;margin-bottom:12px;background:#f8fafc">
+      <p class="tiny">Hello! I'm NEMIA AI. What are you looking for today?</p>
+    </div>
+    <div class="field"><label>Your message</label><textarea id="aiPrompt" rows="3" placeholder="e.g. Help me find a birthday gift under ₦25,000..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAIMessage()}"></textarea></div>
+    <button id="aiSendButton" class="btn primary" style="width:100%;margin-top:9px" onclick="sendAIMessage()">Ask NEMIA AI</button>
+    <p class="tiny" style="margin-top:10px">AI suggestions may be inaccurate. Confirm product availability, prices and seller details before purchasing.</p>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden" role="status"></div>
+<button class="btn primary" style="position:fixed;right:16px;bottom:78px;z-index:25;border-radius:99px;box-shadow:0 6px 22px #0003" onclick="openAIModal()">✨ NEMIA AI</button>
+
+<script>
+/* ==========================================================
+   NEMIA CONFIGURATION
+   Add your Supabase project URL and publishable/anon key here.
+   Deploy the nemia-ai Supabase Edge Function and set GEMINI_API_KEY
+   as a server secret. Never put Gemini or service_role keys in this file.
+   ========================================================== */
+const SUPABASE_URL = "https://utqyalbdwckmzimirfqr.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_GOiNkOMYIRNJc6-LDzl60w_YsjuLjkQ";
+
+let db = null;
+let currentUser = null;
+let currentProfile = null;
+let products = [];
+let cart = JSON.parse(localStorage.getItem("nemia_cart") || "[]");
+let demoProducts = [
+  {id:"demo-1",name:"Everyday Classic Handbag",category:"Shoes & Bags",price:18500,currency:"NGN",country:"Nigeria",stock:8,description:"A stylish everyday handbag for work, outings and casual wear.",image_url:"",created_at:"2026-11-30T09:00:00Z",seller_name:"NEMIA Demo Store"},
+  {id:"demo-2",name:"Minimal White Sneakers",category:"Fashion",price:32,currency:"USD",country:"United Kingdom",stock:12,description:"Comfortable minimalist sneakers for everyday styling.",image_url:"",created_at:"2026-11-29T09:00:00Z",seller_name:"Global Demo Shop"},
+  {id:"demo-3",name:"Wireless Bluetooth Earbuds",category:"Phones & Electronics",price:24500,currency:"NGN",country:"Nigeria",stock:20,description:"Compact wireless earbuds for music, calls and daily use.",image_url:"",created_at:"2026-11-28T09:00:00Z",seller_name:"Tech Demo"},
+  {id:"demo-4",name:"Nourishing Body Lotion",category:"Beauty & Personal Care",price:14,currency:"GBP",country:"United Kingdom",stock:15,description:"Daily moisturising body lotion. Check ingredients before use.",image_url:"",created_at:"2026-11-27T09:00:00Z",seller_name:"Beauty Demo"}
+];
+
+function money(amount,currency="NGN"){
+  try{return new Intl.NumberFormat(undefined,{style:"currency",currency,maximumFractionDigits:2}).format(Number(amount)||0)}
+  catch(e){return currency+" "+Number(amount||0).toLocaleString()}
+}
+function toast(message){
+  const el=document.getElementById("toast");el.textContent=message;el.classList.remove("hidden");
+  clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.add("hidden"),3200);
+}
+function openModal(id){document.getElementById(id).classList.add("open")}
+function closeModal(id){document.getElementById(id).classList.remove("open")}
+function showView(view){
+  document.querySelectorAll("main section[id^='view-']").forEach(s=>s.classList.add("hidden"));
+  const target=document.getElementById("view-"+view);if(target)target.classList.remove("hidden");
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.view===view));
+  if(view==="cart")renderCart();
+  if(view==="dashboard")renderDashboard();
+  if(view==="orders")renderOrders();
+  if(view==="account")renderAccount();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function quickCategory(value,button){
+  document.getElementById("categoryFilter").value=value;
+  document.querySelectorAll(".chip").forEach(c=>c.classList.remove("active"));
+  button.classList.add("active");renderProducts();
+}
+function safeText(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function productImage(product){
+  if(product.image_url)return `<img src="${safeText(product.image_url)}" alt="${safeText(product.name)}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=&quot;placeholder&quot;>🛍️</span>'">`;
+  const icons={"Fashion":"👕","Phones & Electronics":"📱","Beauty & Personal Care":"🧴","Home & Kitchen":"🏠","Baby & Kids":"🧸","Shoes & Bags":"👟","Food & Groceries":"🛒","Other":"📦"};
+  return `<span class="placeholder">${icons[product.category]||"📦"}</span>`;
+}
+function renderProducts(){
+  const query=(document.getElementById("productSearch")?.value||"").toLowerCase().trim();
+  const category=document.getElementById("categoryFilter")?.value||"";
+  const country=document.getElementById("countryFilter")?.value||"";
+  const sort=document.getElementById("sortFilter")?.value||"new";
+  let list=products.filter(p=>(!query||`${p.name} ${p.description||""} ${p.category||""}`.toLowerCase().includes(query))&&(!category||p.category===category)&&(!country||p.country===country));
+  if(sort==="low")list.sort((a,b)=>Number(a.price)-Number(b.price));
+  else if(sort==="high")list.sort((a,b)=>Number(b.price)-Number(a.price));
+  else list.sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+  document.getElementById("resultCount").textContent=`${list.length} product${list.length===1?"":"s"}`;
+  const grid=document.getElementById("productGrid");
+  if(!list.length){grid.innerHTML='<div class="empty"><div style="font-size:2rem">🔎</div><strong>No products found</strong><p class="tiny">Try another search or category.</p></div>';return}
+  grid.innerHTML=list.map(p=>`<article class="product">
+    <div class="product-image">${productImage(p)}<span class="tag">${safeText(p.category||"Product")}</span></div>
+    <div class="product-info"><h3>${safeText(p.name)}</h3><div class="price">${money(p.price,p.currency||"NGN")}</div>
+    <div class="product-meta">📍 ${safeText(p.country||"Location not specified")} · ${Number(p.stock||0)>0?"In stock":"Stock not confirmed"}</div>
+    <p class="tiny">${safeText((p.description||"").slice(0,85))}${(p.description||"").length>85?"…":""}</p>
+    <div class="product-actions"><button class="btn primary small" onclick="addToCart('${safeText(p.id)}')">Add to cart</button><button class="btn light small" onclick="viewProduct('${safeText(p.id)}')">Details</button></div></div>
+  </article>`).join("");
+}
+function viewProduct(id){
+  const p=products.find(x=>String(x.id)===String(id));if(!p)return;
+  alert(`${p.name}\n\n${money(p.price,p.currency)}\n${p.country||""}\n\n${p.description||"No description supplied."}`);
+}
+function saveCart(){localStorage.setItem("nemia_cart",JSON.stringify(cart));document.getElementById("cartCount").textContent=cart.reduce((n,x)=>n+x.qty,0)}
+function addToCart(id){
+  const p=products.find(x=>String(x.id)===String(id));if(!p)return;
+  if(String(id).startsWith("demo-")&&!db){toast("Preview item added. Connect the database to place real orders.");}
+  const found=cart.find(x=>String(x.id)===String(id));
+  if(found)found.qty+=1;else cart.push({id:p.id,name:p.name,price:p.price,currency:p.currency||"NGN",qty:1,seller_id:p.seller_id||null});
+  saveCart();toast("Added to cart.");
+}
+function renderCart(){
+  const lines=document.getElementById("cartLines");
+  if(!cart.length){lines.innerHTML='<div class="empty">Your cart is empty.</div>';document.getElementById("cartSubtotal").textContent=money(0);return}
+  lines.innerHTML=cart.map((x,i)=>`<div class="cart-line"><div><strong>${safeText(x.name)}</strong><div class="tiny">${money(x.price,x.currency)} × ${x.qty}</div></div><strong>${money(x.price*x.qty,x.currency)}</strong><button class="btn danger small remove" onclick="removeCart(${i})">Remove</button></div>`).join("");
+  const currencies=[...new Set(cart.map(x=>x.currency))];
+  document.getElementById("cartSubtotal").textContent=currencies.length===1?money(cart.reduce((s,x)=>s+x.price*x.qty,0),currencies[0]):"Multiple currencies";
+}
+function removeCart(index){cart.splice(index,1);saveCart();renderCart()}
+function checkout(){
+  if(!cart.length){toast("Your cart is empty.");return}
+  if(!currentUser){toast("Please sign in before checkout.");openAuth();return}
+  if(!db){toast("Connect Supabase before placing an order.");return}
+  openModal("checkoutModal");
+}
+async function placeOrder(){
+  if(!db||!currentUser){toast("Sign in and connect Supabase first.");return}
+  const name=document.getElementById("shipName").value.trim(),phone=document.getElementById("shipPhone").value.trim(),address=document.getElementById("shipAddress").value.trim(),country=document.getElementById("shipCountry").value.trim();
+  if(!name||!phone||!address||!country){toast("Complete all delivery details.");return}
+  try{
+    const totalByCurrency={};cart.forEach(x=>totalByCurrency[x.currency]=(totalByCurrency[x.currency]||0)+x.price*x.qty);
+    if(Object.keys(totalByCurrency).length!==1){toast("Please check out items in one currency at a time.");return}
+    const currency=Object.keys(totalByCurrency)[0];
+    const {data:order,error}=await db.from("orders").insert({buyer_id:currentUser.id,total_amount:totalByCurrency[currency],currency,status:"pending",shipping_name:name,shipping_phone:phone,shipping_address:address,shipping_country:country}).select().single();
+    if(error)throw error;
+    const items=cart.map(x=>({order_id:order.id,product_id:String(x.id),product_name:x.name,quantity:x.qty,unit_price:x.price,currency:x.currency}));
+    const {error:itemError}=await db.from("order_items").insert(items);
+    if(itemError)throw itemError;
+    cart=[];saveCart();closeModal("checkoutModal");renderCart();toast("Order request submitted. Payment is not collected by this demo.");showView("orders");
+  }catch(e){console.error(e);toast("Could not submit order. Check the database tables and permissions.");}
+}
+async function signIn(){
+  if(!db){toast("Supabase is not configured yet.");return}
+  const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;
+  if(!email||!password){toast("Enter your email and password.");return}
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error){toast(error.message);return}
+  currentUser=data.user;await loadProfile();closeModal("authModal");updateAuthUI();toast("You are signed in.");showView("account");
+}
+async function signUp(){
+  if(!db){toast("Supabase is not configured yet.");return}
+  const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value,role=document.getElementById("authRole").value;
+  if(!email||password.length<8){toast("Enter a valid email and a password with at least 8 characters.");return}
+  const {data,error}=await db.auth.signUp({email,password,options:{data:{role}}});
+  if(error){toast(error.message);return}
+  if(data.session){currentUser=data.user;await loadProfile();updateAuthUI();closeModal("authModal");toast("Account created.");}
+  else toast("Registration received. Check your email to confirm your account.");
+}
+async function signOut(){
+  if(db)await db.auth.signOut();currentUser=null;currentProfile=null;updateAuthUI();renderAccount();toast("Signed out.");
+}
+function openAuth(){openModal("authModal")}
+function updateAuthUI(){
+  const btn=document.getElementById("authButton");
+  btn.textContent=currentUser?(currentUser.email.split("@")[0]):"Sign in";
+  btn.onclick=currentUser?signOut:openAuth;
+}
+async function loadProfile(){
+  if(!db||!currentUser)return;
+  try{
+    const {data,error}=await db.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();
+    if(error)throw error;
+    currentProfile=data||{id:currentUser.id,role:currentUser.user_metadata?.role||"buyer"};
+  }catch(e){console.warn("Profile lookup:",e.message);currentProfile={id:currentUser.id,role:currentUser.user_metadata?.role||"buyer"}}
+}
+async function loadProducts(){
+  if(db){
+    try{
+      const {data,error}=await db.from("products").select("*").eq("status","active").order("created_at",{ascending:false});
+      if(error)throw error;
+      products=(data||[]).map(p=>({...p}));
+      document.getElementById("connectionNotice").className="notice";
+      document.getElementById("connectionNotice").textContent="Connected to NEMIA's Supabase project. Product and account features depend on the database schema and access policies being configured.";
+      renderProducts();return;
+    }catch(e){console.error(e);document.getElementById("connectionNotice").className="notice error";document.getElementById("connectionNotice").textContent="Supabase connection is configured, but products could not be loaded. Check the products table and Row Level Security policies."}
+  }
+  products=[...demoProducts];renderProducts();
+}
+async function publishProduct(event){
+  event.preventDefault();const form=event.currentTarget;const f=new FormData(form);
+  const item={name:f.get("name").trim(),category:f.get("category"),price:Number(f.get("price")),currency:f.get("currency"),country:f.get("country"),stock:Number(f.get("stock")),image_url:f.get("image_url").trim()||null,description:f.get("description").trim()};
+  if(!item.name||!item.category||!item.price||item.price<=0||!item.description){toast("Complete all required product fields.");return}
+  if(!db||!currentUser){
+    const preview={...item,id:"local-"+Date.now(),created_at:new Date().toISOString(),seller_name:"Local preview"};
+    products.unshift(preview);demoProducts.unshift(preview);renderProducts();form.reset();toast("Preview listing created in this browser only. Sign in and connect Supabase to publish it online.");showView("home");return;
+  }
+  try{
+    const {error}=await db.from("products").insert({...item,seller_id:currentUser.id,status:"active"});if(error)throw error;
+    form.reset();await loadProducts();toast("Your product has been published.");showView("dashboard");
+  }catch(e){console.error(e);toast("Could not publish. Check products table columns and seller permissions.")}
+}
+async function renderDashboard(){
+  const role=currentProfile?.role||currentUser?.user_metadata?.role||"Visitor";
+  document.getElementById("statRole").textContent=role;
+  if(!currentUser||!db){document.getElementById("sellerProducts").innerHTML='<p class="muted">Sign in and connect Supabase to manage online listings.</p>';document.getElementById("statProducts").textContent="0";document.getElementById("statOrders").textContent="0";return}
+  try{
+    const {data,error}=await db.from("products").select("*").eq("seller_id",currentUser.id).order("created_at",{ascending:false});if(error)throw error;
+    document.getElementById("statProducts").textContent=(data||[]).length;
+    document.getElementById("sellerProducts").innerHTML=(data||[]).length?(data||[]).map(p=>`<div class="list-item"><div><strong>${safeText(p.name)}</strong><div class="tiny">${money(p.price,p.currency)} · ${safeText(p.status||"")}</div></div><button class="btn danger small" onclick="deleteProduct('${safeText(p.id)}')">Delete</button></div>`).join(""):'<p class="muted">You have not listed any products yet.</p>';
+    const {count}=await db.from("orders").select("*",{count:"exact",head:true});document.getElementById("statOrders").textContent=count??"—";
+  }catch(e){console.error(e);document.getElementById("sellerProducts").innerHTML='<p class="muted">Could not load listings. Check database permissions.</p>'}
+}
+async function deleteProduct(id){
+  if(!confirm("Delete this product listing?"))return;
+  const {error}=await db.from("products").delete().eq("id",id).eq("seller_id",currentUser.id);
+  if(error){toast("Could not delete this listing.");return}
+  await loadProducts();renderDashboard();toast("Listing deleted.");
+}
+async function renderOrders(){
+  const panel=document.getElementById("ordersPanel");
+  if(!currentUser||!db){panel.innerHTML='<p class="muted">Sign in and connect Supabase to view saved orders.</p>';return}
+  try{
+    const {data,error}=await db.from("orders").select("*").eq("buyer_id",currentUser.id).order("created_at",{ascending:false});if(error)throw error;
+    panel.innerHTML=(data||[]).length?(data||[]).map(o=>`<div class="list-item"><div><strong>Order #${safeText(String(o.id).slice(0,8))}</strong><div class="tiny">${new Date(o.created_at||Date.now()).toLocaleString()} · ${money(o.total_amount,o.currency)}</div></div><span class="status ${o.status==="pending"?"pending":""}">${safeText(o.status||"pending")}</span></div>`).join(""):'<p class="muted">You have no orders yet.</p>';
+  }catch(e){console.error(e);panel.innerHTML='<p class="muted">Could not load orders. Check orders table and access policies.</p>'}
+}
+function renderAccount(){
+  const panel=document.getElementById("accountPanel");
+  if(!currentUser){panel.innerHTML='<p class="muted" style="margin-bottom:12px">You are browsing as a guest.</p><button class="btn primary" onclick="openAuth()">Sign in or create account</button>';return}
+  panel.innerHTML=`<div class="stack"><div><span class="tiny">Signed in as</span><p><strong>${safeText(currentUser.email)}</strong></p></div><div><span class="tiny">Account type</span><p><strong>${safeText(currentProfile?.role||currentUser.user_metadata?.role||"buyer")}</strong></p></div><button class="btn danger" onclick="signOut()">Sign out</button></div>`;
+}
+const NEMIA_SETUP_FIELDS=["payProvider","payMarkets","payCurrencies","dispatchPartners","dispatchAreas","dispatchFees","commissionModel","payoutSchedule","payoutMinimum","adminContact","supportContact","storageBucket","storageLimit","registrationStatus","registeredName","registrationNumber","registrationDate","registeredAddress","registeredEmail","registrationDocumentNote"];
+function toggleRegistrationFields(){
+  const status=document.getElementById("registrationStatus")?.value||"private";
+  const fields=document.getElementById("registrationFields");
+  if(fields)fields.classList.toggle("hidden",status==="private");
+}
+function saveSetupNotes(){
+  const notes={};NEMIA_SETUP_FIELDS.forEach(id=>{const el=document.getElementById(id);if(el)notes[id]=el.value.trim()});
+  localStorage.setItem("nemia_setup_planning_notes",JSON.stringify(notes));
+  document.getElementById("setupSaveStatus").textContent="Planning notes saved on this device only. No integration has been activated.";
+  toast("Planning notes saved on this device.");
+}
+function loadSetupNotes(){
+  try{
+    const notes=JSON.parse(localStorage.getItem("nemia_setup_planning_notes")||"{}");
+    NEMIA_SETUP_FIELDS.forEach(id=>{
+      const el=document.getElementById(id);
+      if(el && notes[id]!==undefined)el.value=notes[id];
+    });
+  }catch(_e){}
+  toggleRegistrationFields();
+}
+function openAIModal(){openModal("aiModal");document.getElementById("aiPrompt").focus()}
+function addAIMessage(role,text){
+  const box=document.getElementById("aiMessages");
+  const item=document.createElement("div");
+  item.style.margin="8px 0";
+  item.style.padding="10px 12px";
+  item.style.borderRadius="10px";
+  item.style.background=role==="user"?"#dff7f3":"#ffffff";
+  item.style.whiteSpace="pre-wrap";
+  item.textContent=(role==="user"?"You: ":"NEMIA AI: ")+text;
+  box.appendChild(item);box.scrollTop=box.scrollHeight;
+}
+async function sendAIMessage(){
+  const input=document.getElementById("aiPrompt");
+  const button=document.getElementById("aiSendButton");
+  const message=input.value.trim();if(!message)return;
+  addAIMessage("user",message);input.value="";button.disabled=true;button.textContent="Thinking...";
+  try{
+    const session=db?(await db.auth.getSession()).data.session:null;
+    const headers={"Content-Type":"application/json"};
+    if(session?.access_token)headers.Authorization="Bearer "+session.access_token;
+    const response=await fetch(SUPABASE_URL.replace(/\/$/,"")+"/functions/v1/nemia-ai",{
+      method:"POST",headers,body:JSON.stringify({
+        message,
+        context:{
+          app:"NEMIA global marketplace",
+          currency:"NGN, USD, GBP, EUR and GHS",
+          products:products.slice(0,30).map(p=>({name:p.name,category:p.category,price:p.price,currency:p.currency,country:p.country,description:p.description}))
+        }
+      })
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||"AI service is not deployed or configured yet.");
+    addAIMessage("assistant",result.reply||result.text||"I couldn't create a reply. Please try again.");
+  }catch(error){
+    addAIMessage("assistant","NEMIA AI is not connected yet. The secure Supabase AI function must be deployed and the Gemini API key added as a server secret. Your message has not been sent to Gemini.");
+  }finally{button.disabled=false;button.textContent="Ask NEMIA AI"}
+}
+async function init(){
+  document.getElementById("year").textContent=new Date().getFullYear();
+  loadSetupNotes();
+  saveCart();
+  const configured=SUPABASE_URL.startsWith("https://")&&SUPABASE_ANON_KEY.length>20&&!SUPABASE_URL.includes("PASTE_")&&!SUPABASE_ANON_KEY.includes("PASTE_");
+  if(window.supabase&&configured){
+    db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+    const {data}=await db.auth.getSession();currentUser=data.session?.user||null;
+    if(currentUser)await loadProfile();
+    db.auth.onAuthStateChange(async(_event,session)=>{
+      currentUser=session?.user||null;
+      if(currentUser)await loadProfile();else currentProfile=null;
+      updateAuthUI();renderAccount();
+    });
+    updateAuthUI();
+  }else{
+    document.getElementById("connectionNotice").textContent="Preview mode: the marketplace design is running with sample products. Supabase credentials and database setup will be added after the creation stage.";
+  }
+  await loadProducts();renderAccount();renderCart();
+}
+document.getElementById("productForm").addEventListener("submit",publishProduct);
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("open")}));
+init();
+</script>
+</body>
+</html>
